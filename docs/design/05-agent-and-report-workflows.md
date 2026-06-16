@@ -1,0 +1,209 @@
+# Agent And Report Workflows
+
+## Goal
+
+The project uses bounded agentic workflows for analyst tasks. Agents coordinate retrieval, evidence selection, structured reasoning, and report writing. They do not browse the open web or invent tools at runtime.
+
+## Agent Design Principle
+
+Each workflow follows a fixed plan:
+
+1. Define the research objective.
+2. Retrieve evidence with explicit filters.
+3. Validate evidence coverage.
+4. Generate structured output.
+5. Validate citations.
+6. Store report and trace.
+
+The system should call these workflows "analyst workflows" in the UI. Internally, they may be implemented with agents or deterministic orchestration.
+
+## Shared Workflow Components
+
+| Component | Responsibility |
+| --- | --- |
+| Planner | Converts workflow input into retrieval tasks. |
+| Retriever | Calls the RAG retrieval service with filters. |
+| Evidence selector | Selects the smallest sufficient evidence set. |
+| Writer | Generates structured report sections. |
+| Citation validator | Ensures every cited claim maps to retrieved chunks. |
+| Trace logger | Stores workflow steps, evidence, model usage, and errors. |
+
+## Workflow 1: Company Brief
+
+### Input
+
+- Ticker.
+- Date range.
+- Optional focus areas such as risks, growth, margins, or AI strategy.
+
+### Output Sections
+
+- Business summary.
+- Recent financial signals.
+- Key risks.
+- Opportunities or strategic priorities.
+- Recent material events from selected 8-K filings when available.
+- Source list.
+
+### Evidence Requirements
+
+- Business summary should cite 10-K business section.
+- Risk section should cite latest 10-K or 10-Q risk factors.
+- Financial signals should cite CompanyFacts metrics and relevant MD&A chunks.
+- Recent events should cite selected 8-K filings when available.
+
+## Workflow 2: Risk Summary
+
+### Input
+
+- Ticker.
+- Filing date preference: latest by default.
+
+### Output Sections
+
+- Top risk themes.
+- Evidence table.
+- Analyst interpretation.
+- Open questions for deeper review.
+
+### Evidence Requirements
+
+- Use latest 10-K risk factors by default.
+- Include 10-Q risk updates when they are newer and relevant.
+- Cite each risk theme.
+
+## Workflow 3: Year Over Year Risk Change
+
+### Input
+
+- Ticker.
+- Two 10-K filing periods, defaulting to latest two annual filings.
+
+### Output Sections
+
+- Added or expanded risks.
+- Removed or reduced risks.
+- Language that materially changed.
+- Stable risks.
+- Analyst interpretation.
+
+### Evidence Requirements
+
+- Retrieve risk-factor sections from both filings.
+- Label evidence by year.
+- Avoid claiming a risk was removed unless the earlier and later sections were both retrieved successfully.
+
+## Workflow 4: Multi-Company Comparison Memo
+
+### Input
+
+- Two to five tickers.
+- Comparison dimensions, defaulting to business model, revenue drivers, risk factors, AI strategy signals, and recent financial signals.
+
+### Output Sections
+
+- Executive summary.
+- Comparison table.
+- Dimension-by-dimension analysis.
+- Company-specific caveats.
+- Source list.
+
+### Evidence Requirements
+
+- Each company must have at least one cited source per included dimension.
+- If one company lacks evidence for a dimension, the memo must mark that field as insufficient evidence.
+
+## Workflow Error Handling
+
+| Failure | Behavior |
+| --- | --- |
+| Required filing missing | Continue only if another supported filing can satisfy the section, otherwise mark section insufficient. |
+| Evidence imbalance in comparison | Preserve the comparison and mark missing company evidence explicitly. |
+| Citation validation fails | Regenerate once with the same evidence, then fail the section if citations remain invalid. |
+| LLM provider error | Store failed workflow trace and return a recoverable error to the UI. |
+
+## Report Storage
+
+Generated reports store:
+
+- Report id.
+- Report type.
+- Input parameters.
+- Generated Markdown.
+- Structured sections.
+- Citation ids.
+- Trace id.
+- Created timestamp.
+- Model and retrieval configuration.
+
+## Agent Workflow Acceptance Criteria
+
+- Workflows use only SEC filings and CompanyFacts metrics.
+- Workflows have fixed steps and explicit inputs.
+- Every report claim is cited or marked as insufficient evidence.
+- Comparison reports preserve company-specific evidence.
+- Workflow traces are available for debugging and evaluation.
+
+## Workflow State Machine
+
+Each report workflow uses the same state machine:
+
+| State | Meaning |
+| --- | --- |
+| `created` | Report request was accepted. |
+| `retrieving` | Workflow is collecting evidence. |
+| `drafting` | Workflow is generating report sections. |
+| `validating` | Workflow is validating citations and section requirements. |
+| `succeeded` | Report is ready for display. |
+| `partial` | Report is usable but at least one section has insufficient evidence. |
+| `failed` | Report could not be produced. |
+
+## Required Trace Steps
+
+Every workflow trace should store:
+
+1. Input parameters.
+2. Retrieval tasks generated by the planner.
+3. Retrieved evidence per task.
+4. Evidence selected for each section.
+5. Draft output per section.
+6. Citation validation result.
+7. Final report status.
+
+## Report Section Contract
+
+Each report section should use this structure:
+
+```json
+{
+  "title": "Key Risks",
+  "status": "grounded",
+  "content": "Risk summary text.",
+  "claims": [
+    {
+      "text": "Supply constraints may affect product availability.",
+      "citation_ids": ["C1"]
+    }
+  ],
+  "limitations": []
+}
+```
+
+Allowed section statuses:
+
+- `grounded`
+- `partial`
+- `insufficient_evidence`
+
+## Workflow Input Defaults
+
+| Workflow | Default input |
+| --- | --- |
+| Company brief | Latest 10-K, latest 10-Q, selected recent 8-K filings, CompanyFacts revenue metrics. |
+| Risk summary | Latest 10-K risk factors, latest 10-Q risk updates when available. |
+| Risk change | Latest two 10-K risk-factor sections. |
+| Comparison memo | Two to five companies, latest 10-K and 10-Q evidence for each dimension. |
+
+## Human Review Boundary
+
+Reports are research drafts. They should not be labeled final investment analysis. The UI and README should describe them as cited drafts that require human review.
