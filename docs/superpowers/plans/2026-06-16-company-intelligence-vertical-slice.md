@@ -159,7 +159,7 @@ Unsupported questions return:
 - Create: `apps/frontend/app/globals.css`
 - Test: `apps/backend/tests/test_health_contract.py`
 
-- [ ] **Step 1: Write the failing backend health contract test**
+- [x] **Step 1: Write the failing backend health contract test**
 
 ```python
 # apps/backend/tests/test_health_contract.py
@@ -181,7 +181,7 @@ def test_health_returns_database_ready() -> None:
     }
 ```
 
-- [ ] **Step 2: Run the health test and verify it fails**
+- [x] **Step 2: Run the health test and verify it fails**
 
 Run:
 
@@ -192,7 +192,7 @@ pytest tests/test_health_contract.py -q
 
 Expected: FAIL because `app.main` does not exist.
 
-- [ ] **Step 3: Add backend package and health route**
+- [x] **Step 3: Add backend package and health route**
 
 ```python
 # apps/backend/app/main.py
@@ -212,7 +212,7 @@ def create_app() -> FastAPI:
 app = create_app()
 ```
 
-- [ ] **Step 4: Add root project files**
+- [x] **Step 4: Add root project files**
 
 ```toml
 # pyproject.toml
@@ -276,7 +276,7 @@ USE_MOCK_PROVIDERS=true
 NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
-- [ ] **Step 5: Add minimal frontend shell**
+- [x] **Step 5: Add minimal frontend shell**
 
 ```tsx
 // apps/frontend/app/layout.tsx
@@ -319,7 +319,7 @@ select {
 }
 ```
 
-- [ ] **Step 6: Run the health test and verify it passes**
+- [x] **Step 6: Run the health test and verify it passes**
 
 Run:
 
@@ -330,7 +330,7 @@ pytest tests/test_health_contract.py -q
 
 Expected: PASS.
 
-- [ ] **Step 7: Commit foundation if git is available**
+- [x] **Step 7: Commit foundation if git is available**
 
 Run:
 
@@ -341,6 +341,13 @@ git commit -m "chore: scaffold vertical slice foundation"
 ```
 
 Expected: commit succeeds in a git repo. If the first command fails, skip the commit.
+
+Task 1 execution note, 2026-06-16: completed on branch
+`feature/tasks-1-2-foundation-persistence`. Initial verification was blocked because
+`pytest` and `fastapi` were not installed locally, so dependencies were installed in
+`.venv`. The passing verification command was
+`D:\personal-project\.venv\Scripts\python.exe -m pytest tests/test_health_contract.py -q`
+from `apps/backend`.
 
 ## Task 2: Backend Models, Schemas, And Repositories
 

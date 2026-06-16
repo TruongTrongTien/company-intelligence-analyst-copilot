@@ -1,0 +1,23 @@
+{
+  "name": "company-intelligence-analyst-copilot",
+  "private": true,
+  "scripts": {
+    "frontend:dev": "next dev apps/frontend",
+    "frontend:test": "vitest run",
+    "backend:test": "cd apps/backend && pytest -q"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "latest",
+    "next": "latest",
+    "react": "latest",
+    "react-dom": "latest"
+  },
+  "devDependencies": {
+    "@testing-library/react": "latest",
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "typescript": "latest",
+    "vitest": "latest"
+  }
+}
