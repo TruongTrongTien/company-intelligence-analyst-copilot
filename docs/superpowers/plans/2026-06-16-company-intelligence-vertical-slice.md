@@ -361,7 +361,7 @@ from `apps/backend`.
 - Modify: `apps/backend/app/main.py`
 - Test: `apps/backend/tests/test_models_and_repositories.py`
 
-- [ ] **Step 1: Write failing repository tests**
+- [x] **Step 1: Write failing repository tests**
 
 ```python
 # apps/backend/tests/test_models_and_repositories.py
@@ -416,7 +416,7 @@ def test_document_and_chunk_repositories_store_citation_metadata(session) -> Non
     assert chunk.source_url == document.source_url
 ```
 
-- [ ] **Step 2: Run tests and verify they fail**
+- [x] **Step 2: Run tests and verify they fail**
 
 Run:
 
@@ -427,7 +427,7 @@ pytest tests/test_models_and_repositories.py -q
 
 Expected: FAIL because database models and test session fixture do not exist.
 
-- [ ] **Step 3: Add SQLAlchemy models**
+- [x] **Step 3: Add SQLAlchemy models**
 
 Use SQLAlchemy 2 typed declarative models. Include `companies`, `documents`, `document_chunks`, `ingestion_jobs`, `retrieval_traces`, `chat_sessions`, `chat_messages`, and `citations`. Use UUID primary keys, UTC timestamps, and JSON fields for trace payloads.
 
@@ -456,7 +456,7 @@ class DocumentChunk(Base):
     embedding_status: Mapped[str] = mapped_column(String, default="succeeded")
 ```
 
-- [ ] **Step 4: Add repositories**
+- [x] **Step 4: Add repositories**
 
 Create narrow repository methods:
 
@@ -467,7 +467,7 @@ Create narrow repository methods:
 - `TraceRepository.create_trace(...)`
 - `TraceRepository.get_trace(trace_id)`
 
-- [ ] **Step 5: Add test database fixture**
+- [x] **Step 5: Add test database fixture**
 
 ```python
 # apps/backend/tests/conftest.py
@@ -486,7 +486,7 @@ def session() -> Session:
         yield session
 ```
 
-- [ ] **Step 6: Run model and repository tests**
+- [x] **Step 6: Run model and repository tests**
 
 Run:
 
@@ -497,7 +497,7 @@ pytest tests/test_models_and_repositories.py -q
 
 Expected: PASS.
 
-- [ ] **Step 7: Commit backend persistence if git is available**
+- [x] **Step 7: Commit backend persistence if git is available**
 
 Run:
 
@@ -508,6 +508,16 @@ git commit -m "feat: add backend persistence contracts"
 ```
 
 Expected: commit succeeds in a git repo. If the first command fails, skip the commit.
+
+Task 2 execution note, 2026-06-16: completed on branch
+`feature/tasks-1-2-foundation-persistence`. Added SQLite-compatible SQLAlchemy 2
+typed models, settings/session/error helpers, Pydantic read schemas, repository
+methods, and repository contract tests, including citation ownership, chunk
+replacement, mutable JSON persistence, and SQLite foreign-key enforcement coverage.
+The passing verification commands were
+`D:\personal-project\.venv\Scripts\python.exe -m pytest tests/test_models_and_repositories.py -q`
+and `D:\personal-project\.venv\Scripts\python.exe -m pytest -q` from
+`apps/backend`, with 6 repository tests and 7 backend tests passing.
 
 ## Task 3: Fixture Ingestion
 
