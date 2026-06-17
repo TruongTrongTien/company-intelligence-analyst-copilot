@@ -1,8 +1,11 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.api.companies import router as companies_router
 from app.api.ingestion import router as ingestion_router
+from app.api.schemas import HealthResponse
 from app.core.errors import ServiceError
+from app.db.session import check_database_connection
 
 
 def create_app() -> FastAPI:
@@ -21,10 +24,25 @@ def create_app() -> FastAPI:
             },
         )
 
-    @app.get("/api/health")
-    def health() -> dict[str, str]:
-        return {"status": "healthy", "database": "ready", "version": "local"}
+    @app.get("/api/health", response_model=HealthResponse)
+    def health() -> JSONResponse | HealthResponse:
+        if check_database_connection():
+            return HealthResponse(
+                status="healthy",
+                database="ready",
+                version="configured",
+            )
 
+        return JSONResponse(
+            status_code=503,
+            content=HealthResponse(
+                status="degraded",
+                database="unavailable",
+                version="configured",
+            ).model_dump(),
+        )
+
+    app.include_router(companies_router)
     app.include_router(ingestion_router)
 
     return app

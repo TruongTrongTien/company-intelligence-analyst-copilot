@@ -4,8 +4,8 @@ from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, select
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, delete, exists, func, literal, or_, select
+from sqlalchemy.orm import Session, aliased
 
 from app.db.models import Company, Document, DocumentChunk, IngestionJob, RetrievalTrace
 
@@ -27,6 +27,75 @@ class CompanyRepository:
             company.cik = cik
         self.session.flush()
         return company
+
+    def list_company_coverage(self) -> list[dict[str, Any]]:
+        newer_job = aliased(IngestionJob)
+        latest_job_status = (
+            select(
+                IngestionJob.company_id.label("company_id"),
+                IngestionJob.status.label("ingestion_status"),
+            )
+            .where(IngestionJob.company_id.is_not(None))
+            .where(
+                ~exists(
+                    select(1).where(
+                        newer_job.company_id == IngestionJob.company_id,
+                        or_(
+                            newer_job.created_at > IngestionJob.created_at,
+                            and_(
+                                newer_job.created_at == IngestionJob.created_at,
+                                newer_job.id > IngestionJob.id,
+                            ),
+                        ),
+                    )
+                )
+            )
+            .subquery()
+        )
+        latest_successful_ingestion = (
+            select(
+                IngestionJob.company_id.label("company_id"),
+                func.max(IngestionJob.completed_at).label("last_successful_ingestion_at"),
+            )
+            .where(IngestionJob.company_id.is_not(None))
+            .where(IngestionJob.status == "succeeded")
+            .group_by(IngestionJob.company_id)
+            .subquery()
+        )
+
+        statement = (
+            select(
+                Company.ticker.label("ticker"),
+                Company.name.label("name"),
+                Company.cik.label("cik"),
+                func.count(Document.id.distinct()).label("document_count"),
+                func.count(DocumentChunk.id).label("chunk_count"),
+                literal(0).label("metric_count"),
+                func.max(Document.filing_date).label("latest_filing_date"),
+                latest_successful_ingestion.c.last_successful_ingestion_at.label(
+                    "last_successful_ingestion_at"
+                ),
+                latest_job_status.c.ingestion_status.label("ingestion_status"),
+            )
+            .join(Document, Document.company_id == Company.id)
+            .outerjoin(DocumentChunk, DocumentChunk.document_id == Document.id)
+            .outerjoin(latest_job_status, latest_job_status.c.company_id == Company.id)
+            .outerjoin(
+                latest_successful_ingestion,
+                latest_successful_ingestion.c.company_id == Company.id,
+            )
+            .group_by(
+                Company.id,
+                Company.ticker,
+                Company.name,
+                Company.cik,
+                latest_successful_ingestion.c.last_successful_ingestion_at,
+                latest_job_status.c.ingestion_status,
+            )
+            .order_by(Company.ticker)
+        )
+
+        return [dict(row) for row in self.session.execute(statement).mappings()]
 
 
 class DocumentRepository:

@@ -33,7 +33,7 @@ Validation-style ingestion failures are stored as ingestion jobs with `status: v
 
 ## `GET /api/health`
 
-Checks that the API process can respond.
+Checks that the API process can respond and that the configured runtime database connection can answer a lightweight ping.
 
 ### Response
 
@@ -41,13 +41,52 @@ Checks that the API process can respond.
 {
   "status": "healthy",
   "database": "ready",
-  "version": "local"
+  "version": "configured"
 }
 ```
 
 ### Notes
 
-The current health route returns a static database status. It does not actively check a database connection.
+- The route runs `SELECT 1` against the configured runtime database.
+- When the database check fails, the route returns HTTP `503` with the same JSON shape:
+
+```json
+{
+  "status": "degraded",
+  "database": "unavailable",
+  "version": "configured"
+}
+```
+
+## `GET /api/companies`
+
+Returns current indexed company coverage derived from persisted companies, documents, chunks, and the latest linked ingestion job.
+
+### Response
+
+```json
+[
+  {
+    "ticker": "NVDA",
+    "name": "NVIDIA Corporation",
+    "cik": "0001045810",
+    "document_count": 1,
+    "chunk_count": 3,
+    "metric_count": 0,
+    "latest_filing_date": "2025-02-26",
+    "last_successful_ingestion_at": "2026-06-17T05:10:48.362164",
+    "ingestion_status": "succeeded"
+  }
+]
+```
+
+### Notes
+
+- Rows are sorted by `ticker` ascending.
+- Only companies with persisted document coverage are returned.
+- `metric_count` is currently always `0` in this vertical slice.
+- `last_successful_ingestion_at` comes from the latest successful linked ingestion job for the company.
+- `ingestion_status` comes from the latest linked ingestion job for the company.
 
 ## `POST /api/ingest/company`
 
@@ -181,7 +220,6 @@ These endpoints appear in design docs or implementation plans but are not implem
 
 | Endpoint | Planned purpose |
 | --- | --- |
-| `GET /api/companies` | Return company coverage after ingestion. |
 | `POST /api/chat` | Return a grounded answer or insufficient-evidence response. |
 | `GET /api/traces/{trace_id}` | Return retrieval and generation trace details. |
 | `POST /api/reports/*` | Generate cited analyst reports. |
@@ -191,6 +229,7 @@ These endpoints appear in design docs or implementation plans but are not implem
 
 Current API behavior is covered by:
 
+- `apps/backend/tests/test_companies_contract.py`
 - `apps/backend/tests/test_health_contract.py`
 - `apps/backend/tests/test_ingestion_contract.py`
 
@@ -198,6 +237,5 @@ Run contract tests:
 
 ```powershell
 cd apps/backend
-D:\personal-project\.venv\Scripts\python.exe -m pytest tests/test_health_contract.py tests/test_ingestion_contract.py -q
+D:\personal-project\.venv\Scripts\python.exe -m pytest tests/test_companies_contract.py tests/test_health_contract.py tests/test_ingestion_contract.py -q
 ```
-

@@ -35,6 +35,18 @@ class IngestionJobResponse(BaseModel):
     errors: list[dict[str, Any]]
 
 
+class CompanyCoverageResponse(BaseModel):
+    ticker: str
+    name: str
+    cik: str
+    document_count: int
+    chunk_count: int
+    metric_count: int
+    latest_filing_date: date | None = None
+    last_successful_ingestion_at: datetime | None = None
+    ingestion_status: str | None = None
+
+
 class CompanyRead(OrmSchema):
     id: UUID
     ticker: str

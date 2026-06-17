@@ -29,7 +29,7 @@ Create these project files during execution:
 
 - `pyproject.toml`: backend Python dependency and test configuration.
 - `package.json`: root frontend workspace commands.
-- `docker-compose.yml`: local `postgres`, `backend`, and `frontend` services.
+- `docker-compose.yml`: local `backend` and `frontend` services that connect to hosted Supabase.
 - `.env.example`: documented local variables with no secrets.
 - `apps/backend/app/main.py`: FastAPI app factory and router inclusion.
 - `apps/backend/app/api/*.py`: route modules for health, companies, ingestion, chat, and traces.
@@ -266,7 +266,7 @@ testpaths = ["apps/backend/tests"]
 
 ```env
 # .env.example
-DATABASE_URL=postgresql+psycopg://postgres:postgres@postgres:5432/company_intelligence
+DATABASE_URL=postgresql+psycopg://postgres.<PROJECT_REF>:<DB_PASSWORD>@aws-0-<REGION>.pooler.supabase.com:5432/postgres
 SEC_USER_AGENT=Company Intelligence Analyst Copilot local demo contact@example.com
 LLM_BASE_URL=http://localhost:8001/v1
 LLM_API_KEY=replace-me
@@ -706,7 +706,7 @@ tests passing from `apps/backend`.
 - Modify: `apps/backend/app/db/repositories.py`
 - Test: `apps/backend/tests/test_companies_contract.py`
 
-- [ ] **Step 1: Write failing companies contract test**
+- [x] **Step 1: Write failing companies contract test**
 
 ```python
 # apps/backend/tests/test_companies_contract.py
@@ -735,10 +735,11 @@ def test_get_companies_returns_ingested_coverage(client: TestClient) -> None:
     assert company["chunk_count"] == 3
     assert company["metric_count"] == 0
     assert company["latest_filing_date"] == "2025-02-26"
+    assert company["last_successful_ingestion_at"] is not None
     assert company["ingestion_status"] == "succeeded"
 ```
 
-- [ ] **Step 2: Run companies test and verify it fails**
+- [x] **Step 2: Run companies test and verify it fails**
 
 Run:
 
@@ -749,15 +750,15 @@ pytest tests/test_companies_contract.py -q
 
 Expected: FAIL because `/api/companies` does not exist.
 
-- [ ] **Step 3: Implement company coverage repository query**
+- [x] **Step 3: Implement company coverage repository query**
 
-Return one row per company with document count, chunk count, latest filing date, and latest job status. Use SQLAlchemy selects and joins. For SQLite tests, avoid PostgreSQL-specific syntax.
+Return one row per company with document count, chunk count, latest filing date, latest successful ingestion timestamp, and latest job status. Use SQLAlchemy selects and joins. For SQLite tests, avoid PostgreSQL-specific syntax.
 
-- [ ] **Step 4: Add companies route**
+- [x] **Step 4: Add companies route**
 
 `GET /api/companies` returns a list of coverage response objects sorted by ticker.
 
-- [ ] **Step 5: Run companies contract test**
+- [x] **Step 5: Run companies contract test**
 
 Run:
 
@@ -768,7 +769,7 @@ pytest tests/test_companies_contract.py -q
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit companies API if git is available**
+- [x] **Step 6: Commit companies API if git is available**
 
 Run:
 
@@ -779,6 +780,17 @@ git commit -m "feat: expose company coverage API"
 ```
 
 Expected: commit succeeds in a git repo. If the first command fails, skip the commit.
+
+Task 4 execution note, 2026-06-17: completed on branch
+`feature/task-4-companies-api`. Added the companies coverage route,
+SQLite-compatible aggregate repository query, and `last_successful_ingestion_at`
+response field derived from the latest successful linked ingestion job. The red
+verification added the missing field to the contract and repository tests, and
+the green verification commands were
+`D:\personal-project\.venv\Scripts\python.exe -m pytest tests/test_models_and_repositories.py tests/test_companies_contract.py -q`
+with 8 tests passing and
+`D:\personal-project\.venv\Scripts\python.exe -m pytest -q`
+with 22 backend tests passing from `apps/backend`.
 
 ## Task 5: Retrieval, Citation Validation, Chat, And Traces
 
@@ -1188,11 +1200,11 @@ Expected: commit succeeds in a git repo. If the first command fails, skip the co
 
 `docker-compose.yml` must include:
 
-- `postgres` using a PostgreSQL image with pgvector available.
+- hosted Supabase Postgres with pgvector available.
 - `backend` exposing port `8000`.
 - `frontend` exposing port `3000`.
 - Environment from `.env.example` values.
-- `frontend` depends on `backend`; `backend` depends on `postgres`.
+- `frontend` depends on `backend`; `backend` depends on Supabase credentials in the environment.
 
 - [ ] **Step 2: Add backend Dockerfile**
 

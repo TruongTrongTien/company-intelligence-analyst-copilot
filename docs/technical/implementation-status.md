@@ -7,9 +7,10 @@ This page tracks what the codebase currently supports. Use it before writing doc
 ### Backend Foundation
 
 - FastAPI app factory in `apps/backend/app/main.py`.
-- Static health endpoint at `GET /api/health`.
+- Health endpoint at `GET /api/health` with a real database ping.
 - `ServiceError` mapped to JSON error responses.
 - Pydantic schemas in `apps/backend/app/api/schemas.py`.
+- Lazy SQLAlchemy engine/session creation so tests can override `get_session` without requiring runtime database credentials during import.
 
 ### Persistence Foundation
 
@@ -28,7 +29,12 @@ This page tracks what the codebase currently supports. Use it before writing doc
   - chunk replacement,
   - ingestion job creation,
   - trace creation and lookup.
-- SQLite foreign-key enforcement in tests.
+- Alembic migration environment rooted at `apps/backend/alembic`.
+- Supabase-oriented runtime database settings:
+  - `DATABASE_URL`,
+  - `DIRECT_DATABASE_URL`,
+  - `MIGRATION_DATABASE_URL`.
+- SQLite foreign-key enforcement in tests only.
 - Mutable JSON persistence tests.
 
 ### Fixture Ingestion
@@ -40,6 +46,19 @@ This page tracks what the codebase currently supports. Use it before writing doc
 - `POST /api/ingest/company`.
 - `GET /api/ingest/jobs/{job_id}`.
 - Validation-error jobs for unsupported tickers and filters that exclude the fixture.
+
+### Company Coverage API
+
+- `GET /api/companies`.
+- One row per indexed company with:
+  - ticker, name, and cik,
+  - document count,
+  - chunk count,
+  - metric count,
+  - latest filing date,
+  - latest successful ingestion timestamp,
+  - latest linked ingestion status.
+- Excludes validation-error ingestion jobs that never created a company or document record.
 
 ### Tests
 
@@ -53,7 +72,7 @@ D:\personal-project\.venv\Scripts\python.exe -m pytest -q
 Expected current result:
 
 ```text
-14 passed
+22 passed
 ```
 
 ## Partially Implemented
@@ -81,29 +100,17 @@ Not implemented:
 
 Implemented:
 
-- PostgreSQL service using `pgvector/pgvector:pg17`.
+- Backend Dockerfile.
+- Frontend Dockerfile.
+- Compose services for backend and frontend.
 
 Not implemented:
 
-- Backend Dockerfile.
-- Frontend Dockerfile.
-- Backend service in Compose.
-- Frontend service in Compose.
+- Automated Supabase provisioning.
+- Worker service.
+- Local pgvector container.
 
 ## Designed But Not Implemented
-
-### Company Coverage API
-
-Planned endpoint:
-
-```text
-GET /api/companies
-```
-
-Planned behavior:
-
-- Return one row per indexed company.
-- Include document count, chunk count, metric count, latest filing date, latest successful ingestion time, and ingestion status.
 
 ### RAG And Chat
 

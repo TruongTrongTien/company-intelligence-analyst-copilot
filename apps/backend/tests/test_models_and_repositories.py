@@ -1,10 +1,10 @@
-from datetime import date
-from uuid import uuid4
+from datetime import date, datetime
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from app.db.models import ChatMessage, ChatSession, Citation
+from app.db.models import ChatMessage, ChatSession, Citation, IngestionJob
 from app.db.repositories import (
     ChunkRepository,
     CompanyRepository,
@@ -178,6 +178,71 @@ def test_json_payloads_track_in_place_mutations(session) -> None:
     assert stored_trace.metrics == {"latency_ms": 12}
 
 
+def test_company_coverage_uses_one_latest_job_when_timestamps_tie(session) -> None:
+    company = CompanyRepository(session).upsert_company(
+        ticker="NVDA", name="NVIDIA Corporation", cik="0001045810"
+    )
+    document = DocumentRepository(session).upsert_document(
+        company_id=company.id,
+        accession_number="0001045810-25-000023",
+        form_type="10-K",
+        filing_date=date(2025, 2, 26),
+        source_url="https://www.sec.gov/Archives/edgar/data/1045810/fixture-nvda-2025-10k.htm",
+        title="NVIDIA 2025 10-K",
+        text_hash="fixture-hash",
+        parse_status="succeeded",
+    )
+    ChunkRepository(session).replace_chunks(
+        document_id=document.id,
+        company_id=company.id,
+        chunks=[
+            {
+                "chunk_index": 0,
+                "section": "Risk Factors",
+                "text": "Supply chain concentration risk.",
+                "token_count": 4,
+                "source_url": document.source_url,
+            }
+        ],
+    )
+    timestamp = datetime(2026, 6, 16, 12, 0, 0)
+    completed_at = datetime(2026, 6, 16, 12, 5, 0)
+    session.add_all(
+        [
+            IngestionJob(
+                id=UUID(int=1),
+                ticker="NVDA",
+                company_id=company.id,
+                status="running",
+                filing_types=["10-K"],
+                created_at=timestamp,
+                updated_at=timestamp,
+            ),
+            IngestionJob(
+                id=UUID(int=2),
+                ticker="NVDA",
+                company_id=company.id,
+                status="succeeded",
+                filing_types=["10-K"],
+                created_at=timestamp,
+                updated_at=timestamp,
+                completed_at=completed_at,
+            ),
+        ]
+    )
+    session.flush()
+
+    coverage = CompanyRepository(session).list_company_coverage()
+
+    assert len(coverage) == 1
+    [row] = coverage
+    assert row["ticker"] == "NVDA"
+    assert row["document_count"] == 1
+    assert row["chunk_count"] == 1
+    assert row["last_successful_ingestion_at"] == completed_at
+    assert row["ingestion_status"] == "succeeded"
+
+
 def test_citation_requires_exactly_one_owner(session) -> None:
     invalid = Citation(
         citation_label="C1",
@@ -197,10 +262,10 @@ def test_citation_requires_exactly_one_owner(session) -> None:
         session.flush()
 
 
-def test_sqlite_engine_enables_foreign_keys() -> None:
+def test_runtime_engine_does_not_apply_sqlite_test_hooks() -> None:
     engine = create_db_engine("sqlite+pysqlite:///:memory:")
 
     with engine.connect() as connection:
         enabled = connection.exec_driver_sql("PRAGMA foreign_keys").scalar_one()
 
-    assert enabled == 1
+    assert enabled == 0
