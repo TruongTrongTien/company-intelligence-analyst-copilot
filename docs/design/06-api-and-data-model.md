@@ -99,6 +99,7 @@ Response:
       "citation_id": "C1",
       "chunk_id": "uuid",
       "ticker": "NVDA",
+      "company_name": "NVIDIA Corporation",
       "filing_type": "10-K",
       "filing_date": "2025-02-26",
       "section": "Risk Factors",
@@ -168,6 +169,8 @@ Lists evaluation runs with aggregate metrics.
 ### `GET /api/traces/{trace_id}`
 
 Returns retrieval and generation trace details for debugging.
+
+Task 5 exposes chat traces with combined `candidates`, empty `vector_candidates`, deterministic `output`, and citation-id validation details. The database model stores `Document.form_type`; API payloads expose this as `filing_type`.
 
 ## Core Entities
 
@@ -306,6 +309,8 @@ Stores run configuration, per-question results, aggregate metrics, latency, esti
 
 All endpoints should return this shape for expected errors:
 
+Implementation note: the current FastAPI service error handler returns expected service errors under a top-level `detail` object. The `error` shape below is the target API design.
+
 ```json
 {
   "error": {
@@ -369,6 +374,61 @@ Each job response should include:
       "retryable": false
     }
   ]
+}
+```
+
+### Chat Response
+
+Task 5 chat responses include:
+
+```json
+{
+  "answer_type": "grounded_answer",
+  "answer": "NVIDIA describes risks related to supply constraints, demand volatility, competition, and regulatory limits on advanced chips.",
+  "citations": [
+    {
+      "citation_id": "C1",
+      "chunk_id": "uuid",
+      "ticker": "NVDA",
+      "company_name": "NVIDIA Corporation",
+      "filing_type": "10-K",
+      "filing_date": "2025-02-26",
+      "section": "Risk Factors",
+      "source_url": "https://www.sec.gov/...",
+      "excerpt": "We depend on third parties for manufacturing..."
+    }
+  ],
+  "trace_id": "uuid"
+}
+```
+
+Unsupported vertical-slice questions return `answer_type: insufficient_evidence`, an explanatory answer, no citations, and a trace id.
+
+### Trace Response
+
+Task 5 trace responses include:
+
+```json
+{
+  "id": "uuid",
+  "trace_type": "chat",
+  "input": {},
+  "filters": {},
+  "candidates": [],
+  "keyword_candidates": [],
+  "vector_candidates": [],
+  "reranked_candidates": [],
+  "final_evidence": [],
+  "model_calls": [],
+  "output": {},
+  "citation_validation": {
+    "valid": true,
+    "invalid_ids": []
+  },
+  "metrics": {},
+  "errors": [],
+  "chat_session_id": null,
+  "created_at": "2026-06-17T00:00:00"
 }
 ```
 

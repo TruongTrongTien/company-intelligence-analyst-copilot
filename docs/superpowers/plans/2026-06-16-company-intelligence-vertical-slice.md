@@ -807,7 +807,7 @@ with 22 backend tests passing from `apps/backend`.
 - Test: `apps/backend/tests/test_chat_contract.py`
 - Test: `apps/backend/tests/test_trace_contract.py`
 
-- [ ] **Step 1: Write failing RAG unit tests**
+- [x] **Step 1: Write failing RAG unit tests**
 
 ```python
 # apps/backend/tests/test_rag_unit.py
@@ -845,7 +845,7 @@ def test_validate_citations_rejects_unknown_ids() -> None:
     assert result.invalid_ids == ["C9"]
 ```
 
-- [ ] **Step 2: Write failing chat contract test**
+- [x] **Step 2: Write failing chat contract test**
 
 ```python
 # apps/backend/tests/test_chat_contract.py
@@ -908,7 +908,7 @@ def test_chat_returns_insufficient_evidence_for_out_of_scope_question(client: Te
     assert body["trace_id"]
 ```
 
-- [ ] **Step 3: Run RAG and chat tests and verify they fail**
+- [x] **Step 3: Run RAG and chat tests and verify they fail**
 
 Run:
 
@@ -919,7 +919,7 @@ pytest tests/test_rag_unit.py tests/test_chat_contract.py -q
 
 Expected: FAIL because RAG and chat modules do not exist.
 
-- [ ] **Step 4: Implement evidence and citation validation**
+- [x] **Step 4: Implement evidence and citation validation**
 
 Create `EvidenceChunk` with fields matching the API citation shape plus `text`. Implement `validate_citations(citation_ids, evidence)` returning:
 
@@ -930,7 +930,7 @@ class CitationValidationResult:
     invalid_ids: list[str]
 ```
 
-- [ ] **Step 5: Implement deterministic retrieval**
+- [x] **Step 5: Implement deterministic retrieval**
 
 Rules:
 
@@ -940,7 +940,7 @@ Rules:
 - Return top 3 chunks by score and chunk order.
 - Assign evidence citation ids as `C1`, `C2`, `C3`.
 
-- [ ] **Step 6: Implement chat service**
+- [x] **Step 6: Implement chat service**
 
 Rules:
 
@@ -950,11 +950,11 @@ Rules:
 - Attach citations from evidence chunks.
 - Store a trace with `trace_type: chat`, input, filters, candidates, final evidence, output, citation validation, metrics, and errors.
 
-- [ ] **Step 7: Add chat and trace routes**
+- [x] **Step 7: Add chat and trace routes**
 
 `POST /api/chat` calls the chat service. `GET /api/traces/{trace_id}` returns the stored trace JSON.
 
-- [ ] **Step 8: Add trace contract test**
+- [x] **Step 8: Add trace contract test**
 
 ```python
 # apps/backend/tests/test_trace_contract.py
@@ -989,7 +989,7 @@ def test_trace_lookup_returns_retrieval_stages(client: TestClient) -> None:
     assert trace["citation_validation"]["valid"] is True
 ```
 
-- [ ] **Step 9: Run RAG, chat, and trace tests**
+- [x] **Step 9: Run RAG, chat, and trace tests**
 
 Run:
 
@@ -1000,7 +1000,7 @@ pytest tests/test_rag_unit.py tests/test_chat_contract.py tests/test_trace_contr
 
 Expected: PASS.
 
-- [ ] **Step 10: Commit RAG vertical slice if git is available**
+- [x] **Step 10: Commit RAG vertical slice if git is available**
 
 Run:
 
@@ -1011,6 +1011,22 @@ git commit -m "feat: add deterministic cited chat"
 ```
 
 Expected: commit succeeds in a git repo. If the first command fails, skip the commit.
+
+Task 5 execution note, 2026-06-17: completed on branch
+`codex/task-5-rag-chat-traces`. Added deterministic fixture retrieval,
+evidence-pack assembly, citation-id validation, `POST /api/chat`,
+`GET /api/traces/{trace_id}`, trace persistence, and documentation updates for
+the implemented vertical slice. The red verification command was
+`D:\personal-project\.venv\Scripts\python.exe -m pytest tests/test_rag_unit.py tests/test_chat_contract.py -q`
+from `apps/backend`, which failed because `app.rag` did not exist. The green
+verification command was
+`D:\personal-project\.venv\Scripts\python.exe -m pytest tests/test_rag_unit.py tests/test_chat_contract.py tests/test_trace_contract.py -q`
+with 5 task-5 tests passing. The full backend verification command was
+`D:\personal-project\.venv\Scripts\python.exe -m pytest -q`
+with 31 backend tests passing after review-driven relevance and trace contract
+coverage was added. Task 5 intentionally stores trace-backed chat
+output only; it does not persist `chat_sessions`, `chat_messages`, or
+`citations` rows.
 
 ## Task 6: Frontend Companies, Research, Citation Drawer, And Trace View
 

@@ -51,6 +51,8 @@ The system combines:
 - pgvector similarity search for semantic matches.
 - Metadata filters for ticker, filing type, filing date, and section.
 
+Vertical-slice note: Task 5 implements deterministic keyword-overlap scoring over stored fixture chunks only. Vector retrieval, model reranking, and configurable hybrid limits remain target behavior.
+
 Default retrieval process:
 
 1. Apply metadata filters.
@@ -122,10 +124,7 @@ Example response shape:
   "answer_type": "insufficient_evidence",
   "answer": "The indexed SEC filings and CompanyFacts metrics do not provide enough evidence to answer this question.",
   "citations": [],
-  "suggested_next_questions": [
-    "Ask about risk factors in the latest 10-K.",
-    "Ask about revenue trends using CompanyFacts metrics."
-  ]
+  "trace_id": "uuid"
 }
 ```
 
@@ -194,7 +193,7 @@ The prompt assembler should produce an evidence pack with stable citation ids:
       "chunk_id": "uuid",
       "ticker": "AMD",
       "company_name": "Advanced Micro Devices, Inc.",
-      "form_type": "10-K",
+      "filing_type": "10-K",
       "filing_date": "2025-02-05",
       "section": "Risk Factors",
       "text": "Evidence excerpt used by the model."
@@ -205,9 +204,20 @@ The prompt assembler should produce an evidence pack with stable citation ids:
 
 The generated answer may cite only `citation_id` values present in the evidence pack.
 
+Task 5 uses the flat chat API response shape:
+
+```json
+{
+  "answer_type": "grounded_answer",
+  "answer": "Short answer.",
+  "citations": [],
+  "trace_id": "uuid"
+}
+```
+
 ## Answer Schema
 
-The LLM adapter should parse responses into this logical shape:
+The future LLM adapter should parse responses into this logical shape:
 
 ```json
 {
@@ -234,12 +244,12 @@ Allowed `answer_type` values:
 
 Validation fails when:
 
-- A cited id does not exist in the evidence pack.
+- A cited `citation_id` does not exist in the evidence pack.
 - A material claim has no citation.
 - An answer marked `grounded_answer` has zero citations.
 - A comparison answer cites only one company when multiple companies were requested and evidence existed for more than one company.
 
-On validation failure, the backend should retry generation once with the same evidence pack. If the second attempt fails, return `insufficient_evidence` with a trace explaining citation validation failure.
+Task 5 validates citation ids only. Future LLM-backed validation should retry generation once with the same evidence pack. If the second attempt fails, return `insufficient_evidence` with a trace explaining citation validation failure.
 
 ## Retrieval Tuning Workflow
 

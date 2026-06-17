@@ -60,6 +60,22 @@ This page tracks what the codebase currently supports. Use it before writing doc
   - latest linked ingestion status.
 - Excludes validation-error ingestion jobs that never created a company or document record.
 
+### RAG, Chat, And Traces
+
+- Deterministic retrieval modules for:
+  - metadata-filtered chunk lookup,
+  - keyword-overlap scoring,
+  - simple relevance gating,
+  - evidence payload assembly,
+  - citation-id validation.
+- `POST /api/chat`.
+- `GET /api/traces/{trace_id}`.
+- Grounded fixture answer for supported NVDA risk questions.
+- Insufficient-evidence response for unsupported vertical-slice questions.
+- A supported-question gate prevents weak single-term overlaps from receiving the fixed risk answer.
+- Chat traces persist input, filters, candidates, final evidence, output, citation validation, metrics, and errors.
+- Chat and citation history tables remain modeled but are not populated by this task.
+
 ### Tests
 
 Current backend test command:
@@ -72,7 +88,7 @@ D:\personal-project\.venv\Scripts\python.exe -m pytest -q
 Expected current result:
 
 ```text
-22 passed
+31 passed
 ```
 
 ## Partially Implemented
@@ -111,34 +127,6 @@ Not implemented:
 - Local pgvector container.
 
 ## Designed But Not Implemented
-
-### RAG And Chat
-
-Planned endpoint:
-
-```text
-POST /api/chat
-```
-
-Planned behavior:
-
-- Filter chunks by ticker, filing type, section, and date.
-- Retrieve deterministic evidence for the vertical slice.
-- Return a grounded answer with citations.
-- Return insufficient evidence for unsupported questions.
-- Persist a retrieval trace.
-
-### Trace API
-
-Planned endpoint:
-
-```text
-GET /api/traces/{trace_id}
-```
-
-Planned behavior:
-
-- Return trace type, input, filters, candidates, final evidence, output, citation validation, metrics, and errors.
 
 ### Real SEC Ingestion
 

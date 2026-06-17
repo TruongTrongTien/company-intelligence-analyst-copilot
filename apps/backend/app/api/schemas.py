@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class OrmSchema(BaseModel):
@@ -45,6 +45,36 @@ class CompanyCoverageResponse(BaseModel):
     latest_filing_date: date | None = None
     last_successful_ingestion_at: datetime | None = None
     ingestion_status: str | None = None
+
+
+class ChatFilters(BaseModel):
+    filing_types: list[str] = Field(default_factory=list)
+    sections: list[str] = Field(default_factory=list)
+
+
+class ChatRequest(BaseModel):
+    question: str
+    tickers: list[str]
+    filters: ChatFilters = Field(default_factory=ChatFilters)
+
+
+class CitationResponse(BaseModel):
+    citation_id: str
+    chunk_id: UUID
+    ticker: str
+    company_name: str
+    filing_type: str
+    filing_date: date
+    section: str
+    source_url: str
+    excerpt: str
+
+
+class ChatResponse(BaseModel):
+    answer_type: str
+    answer: str
+    citations: list[CitationResponse]
+    trace_id: UUID
 
 
 class CompanyRead(OrmSchema):

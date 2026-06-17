@@ -27,7 +27,7 @@ Current implemented service error codes:
 
 | Code | HTTP status | Used by |
 | --- | ---: | --- |
-| `not_found` | 404 | Missing ingestion job lookup. |
+| `not_found` | 404 | Missing ingestion job or trace lookup. |
 
 Validation-style ingestion failures are stored as ingestion jobs with `status: validation_error`. They are not currently returned as HTTP error responses.
 
@@ -214,14 +214,121 @@ Returns a persisted ingestion job.
 }
 ```
 
+## `POST /api/chat`
+
+Runs deterministic grounded chat over the indexed fixture chunks.
+
+### Request Body
+
+```json
+{
+  "question": "What are NVIDIA's main risks from the latest 10-K?",
+  "tickers": ["NVDA"],
+  "filters": {
+    "filing_types": ["10-K"],
+    "sections": ["Risk Factors"]
+  }
+}
+```
+
+| Field | Type | Required | Behavior |
+| --- | --- | --- | --- |
+| `question` | string | Yes | Scored against stored chunk text unless the question is unsupported. |
+| `tickers` | string array | Yes | Uppercased before retrieval. The fixture slice has indexed `NVDA` after ingestion. |
+| `filters.filing_types` | string array | No | Filters documents by API `filing_type` values such as `10-K`. |
+| `filters.sections` | string array | No | Filters chunks by section labels such as `Risk Factors`. |
+
+### Grounded Response
+
+```json
+{
+  "answer_type": "grounded_answer",
+  "answer": "NVIDIA describes risks related to supply constraints, demand volatility, competition, and regulatory limits on advanced chips.",
+  "citations": [
+    {
+      "citation_id": "C1",
+      "chunk_id": "uuid",
+      "ticker": "NVDA",
+      "company_name": "NVIDIA Corporation",
+      "filing_type": "10-K",
+      "filing_date": "2025-02-26",
+      "section": "Risk Factors",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/fixture-nvda-2025-10k.htm",
+      "excerpt": "We depend on third parties for manufacturing, assembly, testing, and packaging..."
+    }
+  ],
+  "trace_id": "uuid"
+}
+```
+
+### Insufficient Evidence Response
+
+Unsupported vertical-slice questions return HTTP 200 with no citations and a trace id.
+Unsupported checks currently include `private analyst report`, `stock price`,
+`last week`, and exact `buy` or `sell` words.
+
+```json
+{
+  "answer_type": "insufficient_evidence",
+  "answer": "The indexed SEC filings and CompanyFacts metrics do not provide enough evidence to answer this question.",
+  "citations": [],
+  "trace_id": "uuid"
+}
+```
+
+## `GET /api/traces/{trace_id}`
+
+Returns the persisted retrieval and answer trace for a chat request.
+
+### Response
+
+```json
+{
+  "id": "uuid",
+  "trace_type": "chat",
+  "input": {
+    "question": "What are NVIDIA's main risks from the latest 10-K?",
+    "tickers": ["NVDA"]
+  },
+  "filters": {
+    "filing_types": ["10-K"],
+    "sections": ["Risk Factors"]
+  },
+  "candidates": [],
+  "keyword_candidates": [],
+  "vector_candidates": [],
+  "reranked_candidates": [],
+  "final_evidence": [],
+  "model_calls": [],
+  "output": {},
+  "citation_validation": {
+    "valid": true,
+    "invalid_ids": []
+  },
+  "metrics": {},
+  "errors": [],
+  "chat_session_id": null,
+  "created_at": "2026-06-17T00:00:00"
+}
+```
+
+### Missing Trace
+
+```json
+{
+  "detail": {
+    "code": "not_found",
+    "message": "Trace was not found."
+  }
+}
+```
+
 ## Planned Endpoints
 
 These endpoints appear in design docs or implementation plans but are not implemented in the current backend.
 
 | Endpoint | Planned purpose |
 | --- | --- |
-| `POST /api/chat` | Return a grounded answer or insufficient-evidence response. |
-| `GET /api/traces/{trace_id}` | Return retrieval and generation trace details. |
 | `POST /api/reports/*` | Generate cited analyst reports. |
 | `POST /api/evals/run` | Run benchmark evaluations. |
 
@@ -230,12 +337,15 @@ These endpoints appear in design docs or implementation plans but are not implem
 Current API behavior is covered by:
 
 - `apps/backend/tests/test_companies_contract.py`
+- `apps/backend/tests/test_chat_contract.py`
 - `apps/backend/tests/test_health_contract.py`
 - `apps/backend/tests/test_ingestion_contract.py`
+- `apps/backend/tests/test_rag_unit.py`
+- `apps/backend/tests/test_trace_contract.py`
 
 Run contract tests:
 
 ```powershell
 cd apps/backend
-D:\personal-project\.venv\Scripts\python.exe -m pytest tests/test_companies_contract.py tests/test_health_contract.py tests/test_ingestion_contract.py -q
+D:\personal-project\.venv\Scripts\python.exe -m pytest tests/test_companies_contract.py tests/test_chat_contract.py tests/test_health_contract.py tests/test_ingestion_contract.py tests/test_rag_unit.py tests/test_trace_contract.py -q
 ```

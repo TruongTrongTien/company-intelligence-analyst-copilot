@@ -157,6 +157,7 @@ Each trace should contain:
 - `trace_type`: chat, report, or evaluation
 - `input`
 - `filters`
+- `candidates`
 - `keyword_candidates`
 - `vector_candidates`
 - `reranked_candidates`
@@ -168,6 +169,8 @@ Each trace should contain:
 - `errors`
 
 Candidate records should include chunk id, ticker, document id, section, filing date, scores, and excerpt preview.
+
+Vertical-slice note: Task 5 writes chat traces for deterministic fixture retrieval. `candidates`, `keyword_candidates`, `reranked_candidates`, and `final_evidence` are populated from the same keyword-overlap result set; `vector_candidates` and `model_calls` may be empty because vector search and real LLM calls are deferred. Metrics may be limited to counts and simple diagnostics until the evaluation dashboard is implemented.
 
 ## Observability Views
 

@@ -1,6 +1,6 @@
 # RAG Methodology
 
-This page explains the intended RAG methodology for implementers. The current repository has the persistence foundation and fixture chunks, but the RAG service and chat API are not implemented yet.
+This page explains the intended RAG methodology for implementers. The current repository has deterministic fixture-backed retrieval, cited chat, citation-id validation, and trace lookup for the vertical slice.
 
 ## Goal
 
@@ -16,7 +16,7 @@ Version 1 evidence sources:
 | --- | --- | --- |
 | SEC filing text | Primary evidence for business, risk, strategy, and management discussion questions. | Fixture-only ingestion exists. Live SEC ingestion is planned. |
 | SEC CompanyFacts metrics | Numeric financial facts and trend support. | Planned. |
-| Internal traces | Debug retrieval and generation behavior. | Trace model exists. Trace API is planned. |
+| Internal traces | Debug retrieval and generation behavior. | Chat trace writing and trace lookup are implemented. |
 
 Excluded sources:
 
@@ -73,6 +73,22 @@ Current fixture chunking:
 ## Retrieval Pipeline
 
 The target RAG retrieval pipeline has six stages.
+
+Current vertical-slice behavior is intentionally smaller:
+
+- Retrieves over stored fixture chunks only.
+- Applies ticker, filing type, and section filters before scoring.
+- Answers only risk-oriented questions in this vertical slice; other supported-source questions return insufficient evidence until broader answer assembly exists.
+- Scores chunks by unique case-insensitive keyword overlap between question words and chunk text.
+- Ignores common stopwords, normalizes simple plurals, and includes section labels for section-aware matching.
+- Drops zero-overlap chunks so unrelated in-corpus questions return insufficient evidence.
+- Treats questions containing `private analyst report`, `stock price`, or `last week` as unsupported.
+- Treats exact `buy` and `sell` words as unsupported.
+- Returns up to three chunks ordered by score, then chunk order.
+- Assigns stable evidence ids `C1`, `C2`, and `C3`.
+- Returns deterministic mock answer text for supported NVDA risk questions.
+
+The current slice does not call an LLM, create embeddings, run vector retrieval, rerank with a model, or retry generation after validation failure.
 
 ### 1. Metadata Filtering
 
@@ -164,7 +180,9 @@ Current planned answer types:
 
 Citation validation protects the system from unsupported LLM output.
 
-Validation should verify:
+Current vertical-slice validation verifies that each requested `citation_id` exists in the evidence pack.
+
+The target validation should also verify:
 
 - Every cited id exists in the evidence pack.
 - Every material claim has at least one citation.
@@ -201,7 +219,7 @@ Example:
 
 ## Trace Methodology
 
-Every RAG call should persist a trace. The `RetrievalTrace` model already has fields for:
+Every chat call persists a trace that can be read through `GET /api/traces/{trace_id}`. The `RetrievalTrace` model has fields for:
 
 - input question,
 - filters,
@@ -225,15 +243,17 @@ Implemented now:
 - Storage models for document chunks, citations, chat messages, and retrieval traces.
 - Fixture chunks that can become retrieval candidates in later tasks.
 - `embedding_status: pending` for fixture-ingested chunks.
+- deterministic keyword-overlap retrieval over fixture chunks,
+- evidence pack assembly with `C1`, `C2`, and `C3` citation ids,
+- citation-id validation,
+- chat service and `POST /api/chat`,
+- trace persistence and `GET /api/traces/{trace_id}`.
 
 Not implemented yet:
 
-- keyword retrieval,
 - vector retrieval,
 - embeddings,
 - reranking,
-- evidence pack module,
-- citation validator,
-- chat service,
-- trace route.
-
+- real LLM generation,
+- claim-level citation validation,
+- retry on citation validation failure.
