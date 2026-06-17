@@ -17,6 +17,24 @@ class HealthResponse(BaseModel):
     version: str
 
 
+class IngestCompanyRequest(BaseModel):
+    ticker: str
+    filing_types: list[str]
+    start_date: date | None = None
+    end_date: date | None = None
+
+
+class IngestionJobResponse(BaseModel):
+    job_id: UUID
+    ticker: str
+    status: str
+    documents_fetched: int
+    documents_parsed: int
+    chunks_indexed: int
+    metrics_stored: int
+    errors: list[dict[str, Any]]
+
+
 class CompanyRead(OrmSchema):
     id: UUID
     ticker: str

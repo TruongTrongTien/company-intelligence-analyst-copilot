@@ -1,0 +1,11 @@
+Business
+NVIDIA is a computing company focused on accelerated computing, graphics, and AI platforms.
+
+Risk Factors
+We depend on third parties for manufacturing, assembly, testing, and packaging. Supply constraints, demand volatility, and manufacturing capacity limitations may adversely affect product availability.
+
+Risk Factors
+Competition in accelerated computing is intense. Export controls and regulatory restrictions on advanced chips may reduce demand or limit sales in some markets.
+
+Management Discussion and Analysis
+Revenue growth depends on demand for data center products, gaming products, and professional visualization products.
