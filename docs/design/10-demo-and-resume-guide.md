@@ -1,8 +1,10 @@
 # Demo And Resume Guide
 
+Important: this guide is for the target portfolio demo after more of the roadmap is implemented. The current repo only ships the backend fixture-ingestion slice described in `docs/technical/implementation-status.md`.
+
 ## Project One-Liner
 
-Company Intelligence Analyst Copilot is a full-stack AI analyst workspace that answers company research questions with citations from SEC filings and CompanyFacts metrics.
+Company Intelligence Analyst Copilot is intended to become a full-stack AI analyst workspace that answers company research questions with citations from SEC filings and CompanyFacts metrics.
 
 ## Demo Goal
 
@@ -207,7 +209,7 @@ Use this sequence when the interviewer wants more depth:
 
 ## Resume Project Description
 
-Use this short description in a resume or portfolio page:
+Use this short description in a resume or portfolio page after the cited chat, trace, and evaluation features ship:
 
 Company Intelligence Analyst Copilot is a full-stack RAG application that helps analysts research public companies using SEC filings and CompanyFacts metrics. It supports cited chat, bounded analyst report workflows, hybrid retrieval with reranking, evaluation dashboards, and trace inspection.
 

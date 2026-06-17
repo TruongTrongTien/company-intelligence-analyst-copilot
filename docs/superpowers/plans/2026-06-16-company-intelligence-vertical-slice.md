@@ -532,7 +532,7 @@ and `D:\personal-project\.venv\Scripts\python.exe -m pytest -q` from
 - Test: `apps/backend/tests/test_fixture_ingestion.py`
 - Test: `apps/backend/tests/test_ingestion_contract.py`
 
-- [ ] **Step 1: Add fixture ingestion tests**
+- [x] **Step 1: Add fixture ingestion tests**
 
 ```python
 # apps/backend/tests/test_fixture_ingestion.py
@@ -583,7 +583,7 @@ def test_post_ingest_company_returns_completed_fixture_job(client: TestClient) -
     assert body["chunks_indexed"] == 3
 ```
 
-- [ ] **Step 2: Run ingestion tests and verify they fail**
+- [x] **Step 2: Run ingestion tests and verify they fail**
 
 Run:
 
@@ -594,7 +594,7 @@ pytest tests/test_fixture_ingestion.py tests/test_ingestion_contract.py -q
 
 Expected: FAIL because ingestion service and route do not exist.
 
-- [ ] **Step 3: Add deterministic NVDA fixture**
+- [x] **Step 3: Add deterministic NVDA fixture**
 
 ```text
 # apps/backend/tests/fixtures/nvda_10k_excerpt.txt
@@ -611,7 +611,7 @@ Management Discussion and Analysis
 Revenue growth depends on demand for data center products, gaming products, and professional visualization products.
 ```
 
-- [ ] **Step 4: Implement parser and chunker**
+- [x] **Step 4: Implement parser and chunker**
 
 Parser output shape:
 
@@ -641,7 +641,7 @@ Rules:
 - Estimate tokens as `max(1, len(text.split()))`.
 - Create exactly 3 chunks for the fixture: Business, first Risk Factors, second Risk Factors plus MD&A.
 
-- [ ] **Step 5: Implement ingestion service**
+- [x] **Step 5: Implement ingestion service**
 
 `IngestionService.ingest_fixture_company(...)` must:
 
@@ -654,11 +654,11 @@ Rules:
 - Mark job `succeeded` with counts.
 - Return the completed job object.
 
-- [ ] **Step 6: Add ingestion API route**
+- [x] **Step 6: Add ingestion API route**
 
 `POST /api/ingest/company` calls the service synchronously for this vertical slice. `GET /api/ingest/jobs/{job_id}` returns the persisted job response.
 
-- [ ] **Step 7: Run ingestion tests**
+- [x] **Step 7: Run ingestion tests**
 
 Run:
 
@@ -669,7 +669,7 @@ pytest tests/test_fixture_ingestion.py tests/test_ingestion_contract.py -q
 
 Expected: PASS.
 
-- [ ] **Step 8: Commit fixture ingestion if git is available**
+- [x] **Step 8: Commit fixture ingestion if git is available**
 
 Run:
 
@@ -680,6 +680,23 @@ git commit -m "feat: add fixture ingestion path"
 ```
 
 Expected: commit succeeds in a git repo. If the first command fails, skip the commit.
+
+Task 3 execution note, 2026-06-17: completed on branch
+`codex/task-3-fixture-ingestion` in commit
+`637ac06 feat: add fixture ingestion path`. Added deterministic NVDA fixture
+ingestion, parser/chunker modules, synchronous ingestion API routes, shared
+FastAPI `client` test fixture with SQLite `StaticPool`, and route/service
+contract tests. The implementation also stores validation-error ingestion jobs
+for unsupported tickers and filters that exclude the fixture, creates no
+company/document/chunks for those validation failures, and marks fixture chunks
+with `embedding_status: pending` for later embedding work. The initial red run
+failed because `app.ingestion` did not exist. Review found two important issues
+around filter handling and embedding status; both were fixed and re-reviewed.
+The passing verification commands were
+`D:\personal-project\.venv\Scripts\python.exe -m pytest tests/test_fixture_ingestion.py tests/test_ingestion_contract.py -q`
+with 7 tests passing and
+`D:\personal-project\.venv\Scripts\python.exe -m pytest -q` with 14 backend
+tests passing from `apps/backend`.
 
 ## Task 4: Companies API
 

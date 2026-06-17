@@ -1,10 +1,12 @@
 # Company Intelligence Analyst Copilot: Project Overview
 
+Important: this page describes the target version 1 product shape. For the current implemented repository boundary, use `docs/technical/implementation-status.md`.
+
 ## Purpose
 
-Company Intelligence Analyst Copilot is a full-stack analyst workspace for researching public companies with cited AI answers over SEC filings and SEC CompanyFacts financial metrics.
+Company Intelligence Analyst Copilot is intended to become a full-stack analyst workspace for researching public companies with cited AI answers over SEC filings and SEC CompanyFacts financial metrics.
 
-The project demonstrates end-to-end AI engineering skills: public data ingestion, document parsing, RAG, hybrid retrieval, citation-grounded generation, bounded agent workflows, evaluation, observability, and a polished product interface.
+The target project demonstrates end-to-end AI engineering skills: public data ingestion, document parsing, RAG, hybrid retrieval, citation-grounded generation, bounded agent workflows, evaluation, observability, and a polished product interface.
 
 ## Interview Pitch
 
@@ -26,7 +28,7 @@ The user wants to:
 
 ## Resume Positioning
 
-The project should support resume bullets such as:
+After the roadmap is implemented, the project should support resume bullets such as:
 
 - Built a full-stack RAG analyst workspace over SEC filings and CompanyFacts metrics using FastAPI, Next.js, PostgreSQL, and pgvector.
 - Implemented hybrid retrieval with metadata filtering, reranking, citation extraction, and insufficient-evidence handling.

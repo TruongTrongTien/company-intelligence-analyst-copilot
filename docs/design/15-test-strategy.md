@@ -1,5 +1,7 @@
 # Test Strategy
 
+Important: this page defines the target test strategy for the full product. For tests that exist in the current repo, use `docs/technical/implementation-status.md` and `docs/technical/local-development.md`.
+
 ## Goal
 
 The test strategy proves that ingestion, retrieval, generation, reports, evaluation, and frontend workflows work without relying on live model calls or unstable network access during normal test runs.
