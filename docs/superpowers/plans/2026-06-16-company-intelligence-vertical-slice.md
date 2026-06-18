@@ -1045,7 +1045,7 @@ output only; it does not persist `chat_sessions`, `chat_messages`, or
 - Test: `apps/frontend/components/CompanyTable.test.tsx`
 - Test: `apps/frontend/components/ResearchChat.test.tsx`
 
-- [ ] **Step 1: Write frontend component tests**
+- [x] **Step 1: Write frontend component tests**
 
 ```tsx
 // apps/frontend/components/CompanyTable.test.tsx
@@ -1113,7 +1113,7 @@ test("renders grounded answer and citation marker", () => {
 });
 ```
 
-- [ ] **Step 2: Run frontend tests and verify they fail**
+- [x] **Step 2: Run frontend tests and verify they fail**
 
 Run:
 
@@ -1123,7 +1123,7 @@ npm run frontend:test
 
 Expected: FAIL because frontend components do not exist.
 
-- [ ] **Step 3: Add frontend types and API client**
+- [x] **Step 3: Add frontend types and API client**
 
 Types must mirror backend response contracts:
 
@@ -1141,7 +1141,7 @@ API methods:
 
 Use `process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"` as the base URL.
 
-- [ ] **Step 4: Build app shell and companies page**
+- [x] **Step 4: Build app shell and companies page**
 
 Layout:
 
@@ -1150,7 +1150,7 @@ Layout:
 - Include an `Ingest NVDA fixture` button that calls `POST /api/ingest/company` and refreshes the table.
 - Empty state shows the initial NVDA fixture action.
 
-- [ ] **Step 5: Build research page**
+- [x] **Step 5: Build research page**
 
 Layout:
 
@@ -1159,7 +1159,7 @@ Layout:
 - Citation drawer: opens when selecting a citation marker.
 - Trace link points to `/traces/{trace_id}`.
 
-- [ ] **Step 6: Build trace page**
+- [x] **Step 6: Build trace page**
 
 Display:
 
@@ -1170,7 +1170,7 @@ Display:
 - Citation validation result.
 - Latency and cost estimates when present.
 
-- [ ] **Step 7: Add restrained analyst-tool styling**
+- [x] **Step 7: Add restrained analyst-tool styling**
 
 Rules:
 
@@ -1181,7 +1181,7 @@ Rules:
 - Use text labels for status and trace ids.
 - Ensure mobile layout stacks filters, answer, and citations without overlapping.
 
-- [ ] **Step 8: Run frontend tests**
+- [x] **Step 8: Run frontend tests**
 
 Run:
 
@@ -1204,6 +1204,18 @@ git commit -m "feat: add analyst workspace vertical slice"
 Expected: commit succeeds in a git repo. If the first command fails, skip the commit.
 
 ## Task 7: Docker Compose And Demo Verification
+
+Task 6 execution note, 2026-06-18: completed on branch
+`codex/task-6-frontend-analyst-workspace`. Added the compact frontend analyst
+workspace, including `/companies`, `/research`, `/traces`, and
+`/traces/[traceId]`, plus a shared API client, stable response types, compact
+analyst-tool styling, and component tests for company coverage, research chat,
+citation inspection, and trace details. The red verification command was
+`npm run frontend:test`, which initially failed because `./CompanyTable` and
+`./ResearchChat` did not exist yet. The green verification commands were
+`npm run frontend:test` with 4 frontend tests passing and
+`npm exec tsc -- -p apps/frontend/tsconfig.json --noEmit` with no TypeScript
+errors.
 
 **Files:**
 - Modify: `docker-compose.yml`

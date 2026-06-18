@@ -97,20 +97,22 @@ Expected current result:
 
 Implemented:
 
-- Next.js app shell files.
+- Next.js app shell and primary navigation.
 - Root page redirect.
-- Minimal `/companies` placeholder page.
+- `/companies` coverage table with the `Ingest NVDA fixture` action.
+- `/research` analyst workspace with fixed NVDA filters, answer panel, trace link, and citation drawer.
+- `/traces` helper route and `/traces/[traceId]` trace inspector.
+- Frontend API client and shared response types for companies, chat, citations, and traces.
+- Frontend component tests for company coverage, research chat, citation drawer, and trace details.
+- `vitest.config.ts` and `vitest.setup.ts` for jsdom and jest-dom integration.
 - `package.json` scripts for frontend dev and test entry points.
 
 Not implemented:
 
-- Installed frontend dependencies in the repo workspace.
-- Frontend test files.
-- API client.
-- Company table.
-- Research chat UI.
-- Citation drawer.
-- Trace view.
+- Report workspace routes.
+- Comparison workspace routes.
+- Evaluation dashboard routes.
+- Search across multiple companies or filing types in the frontend.
 
 ### Docker Compose
 

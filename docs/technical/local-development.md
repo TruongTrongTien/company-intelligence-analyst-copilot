@@ -6,7 +6,8 @@ This page helps maintainers run and verify the current project.
 
 - Python 3.12 or newer
 - Node.js for the frontend workspace
-- Docker, only if you want the PostgreSQL container
+- A Supabase project if you want persistent runtime data
+- Docker, only if you want to run the backend and frontend in containers
 - PowerShell on Windows for the commands shown below
 
 The current repo already uses a local virtual environment at:
@@ -20,6 +21,18 @@ The repo does not vendor frontend dependencies. Install Node packages before any
 ```powershell
 npm install
 ```
+
+## Configure Supabase
+
+Copy `.env.example` to `.env` and fill in your Supabase values.
+
+Use these connection roles:
+
+- `DATABASE_URL`: session pooler URL for the default runtime connection.
+- `DIRECT_DATABASE_URL`: optional direct Postgres URL for long-lived runtimes when your environment supports it.
+- `MIGRATION_DATABASE_URL`: transaction pooler URL for Alembic schema bootstrap.
+
+Important: the backend no longer falls back to a local SQLite file for runtime use. If `DATABASE_URL` is missing, the runtime health check will fail and database-backed routes will not work.
 
 ## Install Backend Dependencies
 
@@ -43,7 +56,7 @@ D:\personal-project\.venv\Scripts\python.exe -m pytest -q
 Expected current result:
 
 ```text
-14 passed
+31 passed
 ```
 
 You may see this existing warning:
@@ -55,6 +68,13 @@ StarletteDeprecationWarning: Using httpx with starlette.testclient is deprecated
 The warning comes from the FastAPI/Starlette test client dependency stack. It does not indicate a failing test.
 
 ## Run Focused Test Groups
+
+Company coverage contract:
+
+```powershell
+cd apps/backend
+D:\personal-project\.venv\Scripts\python.exe -m pytest tests/test_companies_contract.py -q
+```
 
 Health contract:
 
@@ -77,7 +97,24 @@ cd apps/backend
 D:\personal-project\.venv\Scripts\python.exe -m pytest tests/test_fixture_ingestion.py tests/test_ingestion_contract.py -q
 ```
 
+RAG, chat, and trace contracts:
+
+```powershell
+cd apps/backend
+D:\personal-project\.venv\Scripts\python.exe -m pytest tests/test_rag_unit.py tests/test_chat_contract.py tests/test_trace_contract.py -q
+```
+
 ## Run The Backend App
+
+Before using a persistent database, apply the Alembic schema:
+
+```powershell
+cd D:\personal-project
+$env:MIGRATION_DATABASE_URL="<your transaction pooler URL>"
+D:\personal-project\.venv\Scripts\alembic.exe upgrade head
+```
+
+This command creates the current schema tracked in `apps/backend/alembic/versions/20260617_0001_initial_schema.py`.
 
 The backend can run with Uvicorn:
 
@@ -98,34 +135,38 @@ Expected response:
 {
   "status": "healthy",
   "database": "ready",
-  "version": "local"
+  "version": "configured"
 }
 ```
 
-Important: the current app does not run migrations or create tables automatically. The API tests create tables in an in-memory SQLite database. Running ingestion against a persistent local database requires tables to exist first.
+If the runtime database cannot be reached, the route returns HTTP `503` with:
 
-## Run PostgreSQL Container
-
-The current `docker-compose.yml` defines only PostgreSQL:
-
-```powershell
-docker compose up postgres
+```json
+{
+  "status": "degraded",
+  "database": "unavailable",
+  "version": "configured"
+}
 ```
 
-The service uses:
+Important: the current app does not run migrations automatically at startup. Tests still create tables directly in in-memory SQLite for speed, but persistent runtime use requires `alembic upgrade head` first.
 
-| Variable | Value |
-| --- | --- |
-| Database | `company_intelligence` |
-| User | `postgres` |
-| Password | `postgres` |
-| Port | `5432` |
+## Run App Containers
 
-The backend and frontend Docker services are planned but not implemented yet.
+The current `docker-compose.yml` starts backend and frontend services only. Supabase remains external.
+
+```powershell
+docker compose up --build
+```
+
+Requirements:
+
+- `.env` exists with valid Supabase credentials.
+- The Alembic schema has already been applied to the target database.
 
 ## Frontend Commands
 
-The frontend is scaffolded with Next.js.
+The frontend now includes the compact analyst workspace for company coverage, research chat, citation inspection, and trace review.
 
 Run frontend dev server:
 
@@ -141,11 +182,12 @@ npm run frontend:test
 
 Current frontend status:
 
-- The checked-in UI contains only a redirect from `/` to `/companies` and a minimal placeholder page.
-- `npm run frontend:dev` requires `npm install` first. In the current workspace snapshot, it fails before that step because `next` is not installed locally yet.
-- `npm run frontend:test` is a placeholder script today. The repo does not yet include frontend test files, so even after dependencies are installed there is no real frontend test suite to run.
-
-The full analyst workspace UI is planned for later tasks.
+- `/` redirects to `/companies`.
+- `/companies` shows the coverage table and the `Ingest NVDA fixture` action.
+- `/research` renders the fixed NVDA risk-question workspace and citation drawer.
+- `/traces/[traceId]` renders the trace inspector for stored chat traces.
+- `npm run frontend:test` runs the current frontend component suite and should report `4 passed`.
+- `npm exec tsc -- -p apps/frontend/tsconfig.json --noEmit` verifies the frontend TypeScript workspace without emitting build output.
 
 ## Environment Variables
 
@@ -153,14 +195,16 @@ Use `.env.example` as the local configuration template.
 
 | Variable | Purpose | Current note |
 | --- | --- | --- |
-| `DATABASE_URL` | SQLAlchemy database URL. | Defaults to PostgreSQL in `.env.example`; app settings default to SQLite if no env file is loaded. |
+| `DATABASE_URL` | Default runtime SQLAlchemy URL. | Use the Supabase session pooler URL on the free tier. |
+| `DIRECT_DATABASE_URL` | Optional direct runtime SQLAlchemy URL. | Prefer this for long-lived runtimes when direct access is available. |
+| `MIGRATION_DATABASE_URL` | Alembic schema-management URL. | Use the Supabase transaction pooler URL. |
 | `SEC_USER_AGENT` | Required user agent for future SEC calls. | Live SEC calls are not implemented yet. |
-| `LLM_BASE_URL` | OpenAI-compatible model base URL. | RAG is not implemented yet. |
+| `LLM_BASE_URL` | OpenAI-compatible model base URL. | Not used by the deterministic Task 5 chat slice yet. |
 | `LLM_API_KEY` | Model provider key. | Use a placeholder for local mock work. |
-| `CHAT_MODEL` | Chat model name. | Planned for RAG. |
+| `CHAT_MODEL` | Chat model name. | Planned for future LLM-backed RAG. |
 | `EMBEDDING_MODEL` | Embedding model name. | Planned for vector retrieval. |
-| `USE_MOCK_PROVIDERS` | Enables deterministic provider behavior. | Planned for RAG tests. |
-| `NEXT_PUBLIC_API_URL` | Frontend API base URL. | Planned for frontend API client. |
+| `USE_MOCK_PROVIDERS` | Enables deterministic provider behavior. | The current chat path is deterministic without external providers. |
+| `NEXT_PUBLIC_API_URL` | Frontend API base URL. | Used by the analyst workspace API client for companies, ingestion, chat, and traces. |
 
 ## Test Database Behavior
 
