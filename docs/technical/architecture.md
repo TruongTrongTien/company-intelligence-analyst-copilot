@@ -6,7 +6,7 @@ This page explains the architecture for implementers and maintainers. It separat
 
 Company Intelligence Analyst Copilot lets an analyst ask research questions about public companies and inspect the evidence behind each answer. The system is designed around SEC filings, financial metrics, cited RAG answers, retrieval traces, and bounded report workflows.
 
-The current vertical slice proves the ingestion and persistence foundation. Later tasks add company coverage, retrieval, chat, traces, and the frontend analyst workspace.
+The current vertical slice proves ingestion, persistence, company coverage, deterministic retrieval, cited chat, and trace lookup. Later tasks add the frontend analyst workspace, live SEC ingestion, vector retrieval, and real model-backed generation.
 
 ## Current Runtime Shape
 
@@ -15,23 +15,27 @@ flowchart LR
     Client["HTTP client or test client"] --> API["FastAPI app"]
     API --> Routes["API routes"]
     Routes --> Service["IngestionService"]
+    Routes --> Chat["ChatService"]
+    Routes --> Trace["TraceService"]
     Service --> Parser["Fixture parser"]
     Service --> Chunker["Fixture chunker"]
     Service --> Repos["Repositories"]
-    Repos --> DB[("SQLAlchemy database")]
+    Chat --> Repos
+    Trace --> Repos
+    Repos --> DB[("SQLAlchemy over Supabase Postgres")]
 ```
 
 Implemented files:
 
 | Layer | Files | Responsibility |
 | --- | --- | --- |
-| App factory | `apps/backend/app/main.py` | Creates FastAPI app, registers health route, includes ingestion router, maps `ServiceError` to JSON errors. |
-| API routes | `apps/backend/app/api/ingestion.py` | Validates ingestion HTTP requests, calls the ingestion service, commits successful API work, maps jobs to response schemas. |
+| App factory | `apps/backend/app/main.py` | Creates FastAPI app, registers health route, includes API routers, maps `ServiceError` to JSON errors. |
+| API routes | `apps/backend/app/api/companies.py`, `apps/backend/app/api/ingestion.py`, `apps/backend/app/api/chat.py`, `apps/backend/app/api/traces.py` | Validates HTTP requests, maps repository or service results to response schemas, and commits API work. |
 | API schemas | `apps/backend/app/api/schemas.py` | Defines Pydantic request and response models. |
-| Services | `apps/backend/app/ingestion/service.py` | Coordinates fixture validation, company/document/chunk writes, and ingestion job status updates. |
+| Services | `apps/backend/app/ingestion/service.py`, `apps/backend/app/rag/service.py`, `apps/backend/app/traces/service.py` | Coordinates fixture ingestion, deterministic chat answers, citation validation, and trace lookup. |
 | Parsing | `apps/backend/app/ingestion/parser.py` | Splits fixture text into filing sections. |
 | Chunking | `apps/backend/app/ingestion/chunker.py` | Converts parsed sections into deterministic chunks. |
-| Persistence | `apps/backend/app/db/models.py`, `apps/backend/app/db/repositories.py` | Defines SQLAlchemy models and narrow repository methods. |
+| Persistence | `apps/backend/app/db/models.py`, `apps/backend/app/db/repositories.py`, `apps/backend/alembic` | Defines SQLAlchemy models, narrow repository methods, and Alembic migrations. |
 | Tests | `apps/backend/tests` | Verifies contracts, repositories, fixture ingestion, and SQLite behavior. |
 
 ## Target Architecture
@@ -40,7 +44,7 @@ Implemented files:
 flowchart LR
     Analyst["Analyst workspace"] --> Frontend["Next.js App Router"]
     Frontend --> Backend["FastAPI backend"]
-    Backend --> DB[("PostgreSQL + pgvector")]
+    Backend --> DB[("Supabase Postgres + pgvector")]
     Backend --> Ingestion["Ingestion service"]
     Backend --> RAG["RAG service"]
     Backend --> Reports["Report workflows"]
@@ -89,16 +93,15 @@ The target system keeps long-running ingestion, retrieval, generation, trace sto
 | Boundary | Rule |
 | --- | --- |
 | User input | Treat request bodies as untrusted. Validate through Pydantic and service rules. |
-| LLM output | Treat generated answers as untrusted until citations are validated. This is designed but not implemented yet. |
+| LLM output | Treat generated answers as untrusted until citations are validated. Task 5 validates deterministic citation ids; full LLM output validation is still future work. |
 | SEC data | Treat SEC filings as the authoritative source for the project scope. Live SEC ingestion is not implemented yet. |
 | Database state | Use repositories for persistence writes when business logic needs stable behavior. |
 | Test fixtures | Fixture data is deterministic demo data. It should not be treated as live SEC coverage. |
 
 ## Current Limitations
 
-- The current backend does not create database tables at application startup. Tests create in-memory SQLite tables.
-- `docker-compose.yml` currently starts only PostgreSQL.
+- The current backend does not create database tables at application startup. Run Alembic before using ingestion against a persistent database.
+- `docker-compose.yml` now starts app services only. Supabase remains an external dependency supplied through environment variables.
 - The fixture asset lives under `apps/backend/tests/fixtures` because Task 3 specifies that path.
 - `DocumentChunk.embedding_status` defaults to `succeeded` in the model/repository path when the caller does not set it. Fixture ingestion sets it to `pending` explicitly.
-- RAG, chat, traces API, company coverage API, and frontend workflows are planned but not implemented in the current code.
-
+- Deterministic RAG, chat, and trace lookup are implemented for the fixture slice. Frontend workflows and full hybrid/vector retrieval remain planned.

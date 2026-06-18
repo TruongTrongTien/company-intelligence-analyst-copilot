@@ -6,8 +6,16 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     database_url: str = Field(
-        default="sqlite+pysqlite:///./company_intelligence.db",
-        description="SQLAlchemy database URL.",
+        ...,
+        description="Supabase runtime database URL, typically the session pooler on the free tier.",
+    )
+    direct_database_url: str | None = Field(
+        default=None,
+        description="Optional direct Supabase Postgres URL for long-lived runtimes that support it.",
+    )
+    migration_database_url: str | None = Field(
+        default=None,
+        description="Optional Supabase transaction-pooler URL for Alembic migrations and bootstrap work.",
     )
     sec_user_agent: str = Field(
         default="Company Intelligence Analyst Copilot local demo contact@example.com",
@@ -26,6 +34,14 @@ class Settings(BaseSettings):
         case_sensitive=False,
         extra="ignore",
     )
+
+    @property
+    def runtime_database_url(self) -> str:
+        return self.direct_database_url or self.database_url
+
+    @property
+    def resolved_migration_database_url(self) -> str:
+        return self.migration_database_url or self.database_url
 
 
 @lru_cache

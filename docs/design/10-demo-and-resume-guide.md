@@ -140,7 +140,7 @@ Company research questions often contain exact terms such as filing sections, ac
 
 ### Why pgvector?
 
-PostgreSQL with pgvector keeps relational data, metadata filters, full-text search, vectors, traces, and evaluation results in one local demo stack. It is easier to run and explain than adding a separate vector database for version 1.
+Supabase Postgres with pgvector keeps relational data, metadata filters, full-text search, vectors, traces, and evaluation results in one managed stack. It is easier to run and explain than adding a separate vector database for version 1.
 
 ### What makes this agentic?
 

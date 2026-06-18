@@ -57,7 +57,7 @@ GET /api/health
 {
   "status": "healthy",
   "database": "ready",
-  "version": "local"
+  "version": "configured"
 }
 ```
 
@@ -1224,7 +1224,7 @@ errors.
 - Create: `README.md`
 - Test: manual demo verification
 
-- [ ] **Step 1: Add Docker Compose services**
+- [x] **Step 1: Add Docker Compose services**
 
 `docker-compose.yml` must include:
 
@@ -1234,7 +1234,7 @@ errors.
 - Environment from `.env.example` values.
 - `frontend` depends on `backend`; `backend` depends on Supabase credentials in the environment.
 
-- [ ] **Step 2: Add backend Dockerfile**
+- [x] **Step 2: Add backend Dockerfile**
 
 Build requirements:
 
@@ -1243,7 +1243,7 @@ Build requirements:
 - Set `PYTHONPATH=/app/apps/backend`.
 - Run `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
 
-- [ ] **Step 3: Add frontend Dockerfile**
+- [x] **Step 3: Add frontend Dockerfile**
 
 Build requirements:
 
@@ -1252,7 +1252,7 @@ Build requirements:
 - Build or run the Next.js app for local demo.
 - Expose port `3000`.
 
-- [ ] **Step 4: Add README vertical slice section**
+- [x] **Step 4: Add README vertical slice section**
 
 README must include:
 
@@ -1272,7 +1272,7 @@ README must include:
   - No investment advice.
   - Mock provider only in the vertical slice.
 
-- [ ] **Step 5: Run backend test suite**
+- [x] **Step 5: Run backend test suite**
 
 Run:
 
@@ -1283,7 +1283,7 @@ pytest -q
 
 Expected: all backend tests PASS.
 
-- [ ] **Step 6: Run frontend test suite**
+- [x] **Step 6: Run frontend test suite**
 
 Run:
 
@@ -1338,3 +1338,19 @@ Expected: commit succeeds in a git repo. If the first command fails, skip the co
 - Scope boundary: Reports, evaluation dashboard, real SEC ingestion, vector search, and worker polling are intentionally deferred.
 - Placeholder scan: No implementation step relies on unspecified behavior; unsupported scope is explicitly listed.
 - Type consistency: API field names match the design docs and are reused consistently across backend and frontend tasks.
+
+Task 7 execution note, 2026-06-18: packaging and documentation updates added on branch
+`codex/task-7-docker-demo-verification`. Updated Compose to layer
+`.env.example` and optional `.env`, added Docker-safe frontend server-side API
+routing via `INTERNAL_API_URL`, switched the frontend image to `npm ci`, added
+the root README demo guide, and refreshed local-development and
+implementation-status docs for the current vertical slice. The red
+verification command was `docker compose config`, which initially failed
+because `.env` was required even though only `.env.example` was present. The
+green verification commands were `docker compose config`,
+`D:\personal-project\.venv\Scripts\python.exe -m pytest -q` from
+`apps/backend`, and `npm run frontend:test` from the repo root, with 31
+backend tests and 7 frontend tests passing. `docker compose build backend
+frontend` could not be completed in this environment because the Docker daemon
+was not running, so end-to-end container startup remains a manual follow-up on
+a machine with Docker available and valid Supabase credentials.

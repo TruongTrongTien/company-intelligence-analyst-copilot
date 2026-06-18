@@ -121,9 +121,13 @@ Implemented:
 - Backend Dockerfile.
 - Frontend Dockerfile.
 - Compose services for backend and frontend.
+- Compose env-file layering with `.env.example` defaults and optional `.env` overrides.
+- Docker-safe frontend-to-backend routing via `INTERNAL_API_URL`.
+- Root `README.md` for the vertical-slice setup and demo flow.
 
 Not implemented:
 
+- Verified end-to-end demo startup in this repository still depends on a local Docker daemon and real Supabase credentials.
 - Automated Supabase provisioning.
 - Worker service.
 - Local pgvector container.

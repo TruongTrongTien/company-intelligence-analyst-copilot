@@ -2,7 +2,9 @@
 
 ## Goal
 
-The database stores public company metadata, SEC filings, parsed chunks, financial metrics, retrieval traces, reports, and evaluation results. PostgreSQL is the single system of record for version 1. pgvector stores embeddings beside relational metadata.
+The database stores public company metadata, SEC filings, parsed chunks, financial metrics, retrieval traces, reports, and evaluation results. Hosted Supabase Postgres is the single system of record for version 1. pgvector stores embeddings beside relational metadata.
+
+Runtime access uses the session pooler by default, direct connections are optional for long-lived runtimes, and schema changes run through the transaction pooler with Alembic.
 
 ## Schema Principles
 

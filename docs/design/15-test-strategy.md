@@ -13,7 +13,7 @@ The test strategy proves that ingestion, retrieval, generation, reports, evaluat
 | Unit tests | Validate pure logic such as parsing, chunking, score fusion, citation validation, metric calculation. |
 | Service tests | Validate backend services with test database and mock providers. |
 | API contract tests | Validate request and response schemas for public endpoints. |
-| Integration tests | Validate database migrations, pgvector availability, and worker job lifecycle. |
+| Integration tests | Validate Alembic migrations, Supabase/Postgres compatibility, pgvector availability, and worker job lifecycle. |
 | Frontend tests | Validate rendering, states, and API response handling. |
 | Evaluation tests | Validate benchmark execution and metric calculation. |
 | Demo checks | Validate local Docker Compose workflow. |
@@ -118,7 +118,7 @@ Required scenarios:
 
 Before a portfolio release, verify:
 
-1. Docker Compose starts all services.
+1. Docker Compose starts the local app services.
 2. Backend health endpoint responds.
 3. Frontend loads the analyst workspace.
 4. One fixture or real SEC ingestion run completes.

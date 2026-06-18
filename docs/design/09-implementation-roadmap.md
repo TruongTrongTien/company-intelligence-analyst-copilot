@@ -9,23 +9,24 @@ Build the project in phases so each milestone produces testable software and a d
 Outcome:
 
 - Monorepo structure exists.
-- Backend, frontend, worker, and database services run locally.
+- Backend and frontend services run locally against a hosted Supabase database.
 - Environment configuration is documented.
 
 Deliverables:
 
 - FastAPI backend skeleton.
 - Next.js frontend skeleton.
-- Docker Compose for frontend, backend, worker, and PostgreSQL with pgvector.
-- Shared environment variables for database, SEC user agent, and OpenAI-compatible model provider.
+- Docker Compose for frontend and backend app services.
+- Shared environment variables for Supabase runtime, migrations, SEC user agent, and OpenAI-compatible model provider.
+- Alembic bootstrap for the initial schema.
 - Basic health checks.
 
 Acceptance criteria:
 
-- `docker compose up` starts all local services.
+- `docker compose up` starts the local app services.
 - Backend health endpoint returns healthy.
 - Frontend loads the analyst workspace shell.
-- Database connection is verified.
+- Database connection is verified against Supabase.
 
 ## Phase 2: SEC Ingestion
 
@@ -52,7 +53,7 @@ Acceptance criteria:
 
 Outcome:
 
-- Documents, chunks, embeddings, metrics, jobs, and traces persist in PostgreSQL.
+- Documents, chunks, embeddings, metrics, jobs, and traces persist in Supabase Postgres.
 
 Deliverables:
 

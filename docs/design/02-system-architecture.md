@@ -11,7 +11,7 @@ flowchart LR
     U["Analyst user"] --> FE["Next.js analyst workspace"]
     FE --> API["FastAPI backend"]
 
-    API --> DB[("PostgreSQL + pgvector")]
+    API --> DB[("Supabase Postgres + pgvector")]
     API --> RAG["RAG service"]
     API --> REP["Report workflow service"]
     API --> EVAL["Evaluation service"]
@@ -48,7 +48,7 @@ flowchart LR
 | Document parser | Converts filings into normalized text and section metadata. |
 | Chunker | Creates section-aware chunks with stable metadata and source offsets. |
 | Embedding adapter | Generates embeddings through an OpenAI-compatible embedding provider. |
-| PostgreSQL + pgvector | Stores app data, documents, chunks, metrics, vectors, full-text indexes, traces, reports, and eval results. |
+| Supabase Postgres + pgvector | Stores app data, documents, chunks, metrics, vectors, full-text indexes, traces, reports, and eval results. |
 | RAG service | Performs filtering, hybrid retrieval, reranking, prompt assembly, answer generation, and citation validation. |
 | Report workflow service | Runs bounded analyst workflows that call retrieval and generation steps in fixed order. |
 | Evaluation service | Runs benchmark questions and computes retrieval and answer-quality metrics. |
@@ -56,14 +56,14 @@ flowchart LR
 
 ## Runtime Services
 
-The local demo uses Docker Compose with these services:
+The local app runtime uses Docker Compose with these services:
 
 | Service | Purpose |
 | --- | --- |
 | `frontend` | Next.js app. |
 | `backend` | FastAPI app. |
 | `worker` | SEC ingestion and indexing worker. |
-| `postgres` | PostgreSQL with pgvector extension. |
+| `supabase` | Hosted Postgres dependency supplied through environment configuration, not a local container. |
 
 ## Request Flow: Research Chat
 
@@ -145,12 +145,12 @@ Local development uses one Docker Compose network:
 
 | Container | Exposes | Depends on |
 | --- | --- | --- |
-| `postgres` | `5432` to local host only | None |
-| `backend` | `8000` | `postgres` |
-| `worker` | No public port | `postgres` |
+| `supabase` | Managed external service | None |
+| `backend` | `8000` | `supabase` |
+| `worker` | No public port | `supabase` |
 | `frontend` | `3000` | `backend` |
 
-The worker and backend share the same code image but run different commands. The worker processes ingestion and indexing jobs. The backend serves HTTP requests.
+The worker and backend share the same code image but run different commands. The worker processes ingestion and indexing jobs. The backend serves HTTP requests. For the current repository snapshot, only frontend and backend Docker services are implemented; the worker remains planned work.
 
 ## Data Flow Contracts
 

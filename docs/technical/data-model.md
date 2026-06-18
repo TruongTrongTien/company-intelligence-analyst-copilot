@@ -6,19 +6,31 @@ This page documents the SQLAlchemy model layer for maintainers and implementers.
 
 The project uses SQLAlchemy 2 typed declarative models.
 
-Current local default:
+Persistent runtime target:
 
 ```text
-sqlite+pysqlite:///./company_intelligence.db
+Supabase Postgres via SQLAlchemy
 ```
 
-Target local demo storage:
+Runtime connection precedence:
 
 ```text
-postgresql+psycopg://postgres:postgres@postgres:5432/company_intelligence
+DIRECT_DATABASE_URL -> DATABASE_URL
 ```
 
-The Docker Compose file currently defines a `postgres` service using `pgvector/pgvector:pg17`, but the backend service and migrations are not wired yet.
+Migration connection precedence:
+
+```text
+MIGRATION_DATABASE_URL -> DATABASE_URL
+```
+
+Recommended Supabase usage in this repo:
+
+- `DATABASE_URL`: session pooler runtime URL.
+- `DIRECT_DATABASE_URL`: optional direct Postgres URL for long-lived runtimes that support it.
+- `MIGRATION_DATABASE_URL`: transaction-pooler URL for Alembic bootstrap and schema changes.
+
+The initial schema is tracked in `apps/backend/alembic/versions/20260617_0001_initial_schema.py`.
 
 ## Entity Relationship Summary
 
@@ -56,6 +68,7 @@ Repository behavior:
 
 - `CompanyRepository.upsert_company(...)` upserts by uppercase ticker.
 - Existing company records update `name` and `cik`.
+- `CompanyRepository.list_company_coverage()` returns one aggregated row per company with persisted documents, chunk counts, latest filing date, and the latest linked ingestion status.
 
 ### `documents`
 
@@ -136,7 +149,7 @@ Current status values used by code:
 
 ### `retrieval_traces`
 
-Stores retrieval and generation trace payloads. Trace writing is modeled but not yet exposed through a route.
+Stores retrieval and generation trace payloads. Task 5 writes chat traces and exposes them through `GET /api/traces/{trace_id}`.
 
 | Field | Type | Notes |
 | --- | --- | --- |
@@ -156,6 +169,8 @@ Stores retrieval and generation trace payloads. Trace writing is modeled but not
 | `errors` | JSON list | Structured trace errors. |
 | `chat_session_id` | UUID or null | Optional link to chat session. |
 
+For the deterministic chat slice, `candidates`, `final_evidence`, `output`, and `citation_validation` are populated by `POST /api/chat`. `vector_candidates` and `model_calls` may be empty until vector retrieval and real model calls are implemented.
+
 ### `chat_sessions`, `chat_messages`, and `citations`
 
 These tables support future chat and report workflows.
@@ -174,6 +189,7 @@ This lets a citation belong to either a chat message or a generated report, but 
 - Repositories do not commit. API routes or orchestration layers own transaction commit.
 - Mutable JSON columns use `MutableList` or `MutableDict` where in-place mutation must persist.
 - SQLite tests enable foreign keys explicitly.
+- Runtime engine creation does not add SQLite-specific hooks. The test fixture owns SQLite foreign-key enforcement.
 
 ## Test Coverage
 
@@ -187,4 +203,3 @@ Important behaviors under test:
 - Mutable JSON payloads track in-place changes.
 - Citation owner constraint rejects citations with no owner.
 - SQLite foreign keys are enabled.
-

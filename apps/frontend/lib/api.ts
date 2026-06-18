@@ -5,10 +5,24 @@ import type {
   TraceDetails,
 } from "./types";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+type ApiEnvironment = Record<string, string | undefined> & {
+  INTERNAL_API_URL?: string;
+  NEXT_PUBLIC_API_URL?: string;
+};
+
+function normalizeBaseUrl(value: string | undefined): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : null;
+}
+
+export function resolveApiBaseUrl(env: ApiEnvironment = process.env): string {
+  return normalizeBaseUrl(env.INTERNAL_API_URL)
+    ?? normalizeBaseUrl(env.NEXT_PUBLIC_API_URL)
+    ?? "http://localhost:8000";
+}
 
 function buildUrl(path: string): string {
-  return `${API_BASE_URL}${path}`;
+  return `${resolveApiBaseUrl()}${path}`;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
